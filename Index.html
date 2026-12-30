@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mit hjem</title>
+<style>
+body{background:#10141c;color:white;font-family:Arial;margin:16px}
+h1{font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:#202938;border-radius:16px;padding:16px}
+.wide{grid-column:1/-1}
+h2{font-size:17px;margin-top:0}
+p{color:#bac5d5;font-size:14px}
+input,button{box-sizing:border-box;width:100%;padding:12px;margin:5px 0;border:0;border-radius:8px;font-size:16px}
+button{background:#287bce;color:white}
+a{color:#8acaff}
+</style>
+</head>
+<body>
+<h1>🏠 Mit hjem</h1>
+<p id="dato"></p>
+<div class="grid">
+<div class="card">
+<h2>⚡ Strøm</h2>
+<p>— kWh</p>
+<p>Måleportalen</p>
+</div>
+<div class="card">
+<h2>💧 Vand</h2>
+<p>— liter</p>
+<p>Måleportalen</p>
+</div>
+<div class="card wide">
+<h2>🔥 Naturgas</h2>
+<input type="month" id="maaned">
+<input type="number" id="gas" min="0" step="1" placeholder="Målerstand i hele m³">
+<button onclick="gemGas()">Gem aflæsning</button>
+<p id="forbrug"></p>
+<div id="historik"></div>
+</div>
+<div class="card">
+<h2>💡 Philips Hue</h2>
+<p>Bridge Pro</p>
+<p>Afventer forbindelse</p>
+</div>
+<div class="card">
+<h2>🌡 SALUS</h2>
+<p>UG800 / SQ610</p>
+<p>Afventer forbindelse</p>
+</div>
+<div class="card">
+<h2>🌤 Vejret</h2>
+<p>Afventer forbindelse</p>
+</div>
+<div class="card">
+<h2>♻️ Affald</h2>
+<p>Afventer kalender</p>
+</div>
+<div class="card wide">
+<h2>📅 Ugens kalender</h2>
+<a href="https://calendar.google.com/">Åbn Google Kalender</a>
+</div>
+<div class="card">
+<h2>🏠 Google Home</h2>
+<p>Afventer integration</p>
+</div>
+<div class="card">
+<h2>📱 SmartThings</h2>
+<p>Afventer integration</p>
+</div>
+</div>
+<script>
+document.getElementById("dato").textContent =
+new Date().toLocaleDateString("da-DK",{dateStyle:"full"});
+const now=new Date();
+document.getElementById("maaned").value=
+now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+let data=JSON.parse(localStorage.getItem("gasdata")||"{}");
+function gemGas(){
+let felt=document.getElementById("gas");
+let m=document.getElementById("maaned").value;
+let v=Number(felt.value);
+if(!m||felt.value===""||!Number.isSafeInteger(v)||v<0){
+alert("Indtast måned og målerstand i hele tal");
+return;
+}
+if(data[m]!==undefined&&!confirm("Erstat månedens aflæsning?"))return;
+let ny={...data,[m]:v};
+let k=Object.keys(ny).sort();
+if(k.some((x,i)=>i>0&&ny[x]<ny[k[i-1]])){
+alert("Målerstanden må ikke falde");
+return;
+}
+data=ny;
+localStorage.setItem("gasdata",JSON.stringify(data));
+visGas();
+}
+function visGas(){
+let k=Object.keys(data).sort();
+let h=document.getElementById("historik");
+h.replaceChildren();
+let f=document.getElementById("forbrug");
+f.textContent="Indtast månedlige aflæsninger";
+k.forEach((m,i)=>{
+let p=document.createElement("p");
+let diff=i?data[m]-data[k[i-1]]:null;
+p.textContent=m+": "+data[m]+" m³"+
+(diff===null?"":" · Forbrug siden sidste aflæsning: "+diff+" m³");
+h.appendChild(p);
+if(i===k.length-1&&diff!==null)
+f.textContent="Seneste periode: "+diff+" m³";
+});
+}
+visGas();
+</script>
+</body>
+</html>
